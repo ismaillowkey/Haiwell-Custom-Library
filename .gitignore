@@ -1,0 +1,18 @@
+# Visual Studio / .NET build outputs
+bin/
+obj/
+src/bin/
+src/obj/
+.vs/
+*.user
+*.suo
+
+# Node.js dependencies (restored via package.json / npm install)
+node_modules/
+**/node_modules/
+
+# Portable & NSIS installer outputs
+publish/
+
+# Logs
+*.log

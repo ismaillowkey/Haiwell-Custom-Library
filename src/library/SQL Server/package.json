@@ -1,0 +1,9 @@
+{
+  "name": "haiwell-mssql-client",
+  "version": "1.0.0",
+  "description": "Custom Microsoft SQL Server Client with Connection Pool (Sync & Async) for Haiwell Cloud SCADA",
+  "main": "MssqlClient.js",
+  "dependencies": {
+    "mssql": "^9.1.1"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "haiwell-mysql-client",
+  "version": "0.2.1",
+  "description": "Custom MySQL Client with Connection Pool (Sync & Async) for Haiwell Cloud SCADA",
+  "main": "MysqlClient.js",
+  "dependencies": {
+    "mysql2": "^2.3.3"
+  }
+}
