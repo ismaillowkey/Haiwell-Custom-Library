@@ -5,7 +5,7 @@
 !include "MUI2.nsh"
 
 !define APP_NAME "Haiwell Custom Library"
-!define APP_VERSION "0.2.0"
+!define APP_VERSION "0.3.1"
 !define APP_PUBLISHER "Ismail Lowkey"
 !define APP_EXE "HaiwellCustomLibraryManager.exe"
 !define START_MENU_FOLDER "Haiwell Custom Library"

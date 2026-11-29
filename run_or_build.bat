@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 
-set "APP_VERSION=0.2.0"
+set "APP_VERSION=0.3.1"
 set "PROJ_DIR=%~dp0"
 if "%PROJ_DIR:~-1%"=="\" set "PROJ_DIR=%PROJ_DIR:~0,-1%"
 set "SLN_FILE=%PROJ_DIR%\HaiwellCustomLibraryManager.sln"

@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Net;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using HaiwellCustomLibraryManager.Models;
 using HaiwellCustomLibraryManager.Services;
@@ -11,6 +15,9 @@ namespace HaiwellCustomLibraryManager
 {
     public class MainForm : Form
     {
+        private const string GitHubLatestReleaseApiUrl = "https://api.github.com/repos/ismaillowkey/Haiwell-Custom-Library/releases/latest";
+        private const string GitHubReleasesPageUrl = "https://github.com/ismaillowkey/Haiwell-Custom-Library/releases/latest";
+
         private readonly HaiwellInstallerService _installer = new HaiwellInstallerService();
         private readonly List<LibraryItem> _libraries;
 
@@ -42,17 +49,19 @@ namespace HaiwellCustomLibraryManager
 
         private TextBox _txtLog;
         private Button _btnClearLog;
+        private ToolStripMenuItem _menuCheckUpdate;
 
         public MainForm()
         {
             _libraries = HaiwellLibraryCatalog.GetAllLibraries();
             InitializeUi();
             LoadInitialState();
+            Shown += OnMainFormShown;
         }
 
         private void InitializeUi()
         {
-            Text = "Haiwell Custom Library v0.2.0 by Ismail Lowkey";
+            Text = "Haiwell Custom Library v0.3.1 by Ismail Lowkey";
             try
             {
                 Icon appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -363,8 +372,37 @@ namespace HaiwellCustomLibraryManager
             split.Panel2.Controls.Add(_tabRight);
             split.Panel2.Controls.Add(rightTopPanel);
 
+            var menuStrip = new MenuStrip
+            {
+                Dock = DockStyle.Top,
+                BackColor = Color.White,
+                Font = new Font("Segoe UI", 9.5F)
+            };
+
+            var menuFile = new ToolStripMenuItem("File");
+            var menuExit = new ToolStripMenuItem("Exit");
+            menuExit.Click += (s, e) => Close();
+            menuFile.DropDownItems.Add(menuExit);
+
+            var menuAbout = new ToolStripMenuItem("About");
+            var subMenuAbout = new ToolStripMenuItem("About");
+            subMenuAbout.Click += OnAboutClick;
+            var subMenuWhatsNew = new ToolStripMenuItem("What's New");
+            subMenuWhatsNew.Click += OnWhatsNewClick;
+            menuAbout.DropDownItems.Add(subMenuAbout);
+            menuAbout.DropDownItems.Add(subMenuWhatsNew);
+
+            _menuCheckUpdate = new ToolStripMenuItem("Check for Update");
+            _menuCheckUpdate.Click += OnCheckForUpdateClick;
+
+            menuStrip.Items.Add(menuFile);
+            menuStrip.Items.Add(menuAbout);
+            menuStrip.Items.Add(_menuCheckUpdate);
+
             Controls.Add(split);
             Controls.Add(topPanel);
+            Controls.Add(menuStrip);
+            MainMenuStrip = menuStrip;
         }
 
         private Button CreatePrimaryButton(string text)
@@ -918,6 +956,274 @@ namespace HaiwellCustomLibraryManager
             {
                 _txtLog.AppendText(line);
             }
+        }
+
+        private void OnMainFormShown(object sender, EventArgs e)
+        {
+            Task.Run(() => CheckForUpdates(false));
+        }
+
+        private void OnAboutClick(object sender, EventArgs e)
+        {
+            string currentDisplay = GetCurrentVersionDisplay();
+            MessageBox.Show(
+                this,
+                "Haiwell Custom Library Manager v" + currentDisplay + "\n" +
+                "By Ismail Lowkey\n\n" +
+                "Custom Node.js Library Manager for Haiwell Cloud SCADA / Haiwell HMI.\n\n" +
+                "GitHub: https://github.com/ismaillowkey/Haiwell-Custom-Library",
+                "About Haiwell Custom Library Manager",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information
+            );
+        }
+
+        private void OnWhatsNewClick(object sender, EventArgs e)
+        {
+            string currentDisplay = GetCurrentVersionDisplay();
+            MessageBox.Show(
+                this,
+                "What's New in v" + currentDisplay + ":\n\n" +
+                "- Added automatic GitHub Releases update check on startup.\n" +
+                "- Added menu bar with File, About (About & What's New), and Check for Update.\n" +
+                "- Added full English README documentation.",
+                "What's New",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information
+            );
+        }
+
+        private void OnCheckForUpdateClick(object sender, EventArgs e)
+        {
+            _menuCheckUpdate.Enabled = false;
+            AppendLog("[UPDATE] Checking for updates...");
+            Task.Run(() => CheckForUpdates(true));
+        }
+
+        private void CheckForUpdates(bool isManual)
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+
+                var request = (HttpWebRequest)WebRequest.Create(GitHubLatestReleaseApiUrl);
+                request.Method = "GET";
+                request.UserAgent = "HaiwellCustomLibraryManager";
+                request.Accept = "application/vnd.github+json";
+                request.Timeout = 5000;
+                request.ReadWriteTimeout = 5000;
+
+                string json;
+                using (var response = (HttpWebResponse)request.GetResponse())
+                using (Stream stream = response.GetResponseStream())
+                {
+                    if (stream == null)
+                    {
+                        if (isManual)
+                        {
+                            ShowManualUpdateMessage("Unable to read response from GitHub.", "Check for Update", MessageBoxIcon.Warning);
+                        }
+                        return;
+                    }
+
+                    using (var reader = new StreamReader(stream))
+                    {
+                        json = reader.ReadToEnd();
+                    }
+                }
+
+                Match tagMatch = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
+                if (!tagMatch.Success)
+                {
+                    if (isManual)
+                    {
+                        ShowManualUpdateMessage("No release version tag was found on GitHub.", "Check for Update", MessageBoxIcon.Information);
+                    }
+                    return;
+                }
+
+                string rawTag = tagMatch.Groups[1].Value.Trim();
+                Version latestVersion = ParseNormalizedVersion(rawTag);
+                if (latestVersion == null)
+                {
+                    if (isManual)
+                    {
+                        ShowManualUpdateMessage("Could not parse the latest release version (" + rawTag + ").", "Check for Update", MessageBoxIcon.Warning);
+                    }
+                    return;
+                }
+
+                Version currentRaw = Assembly.GetExecutingAssembly().GetName().Version;
+                Version currentVersion = NormalizeVersion(currentRaw);
+                string currentDisplay = GetCurrentVersionDisplay();
+
+                if (latestVersion <= currentVersion)
+                {
+                    if (isManual)
+                    {
+                        ShowManualUpdateMessage(
+                            "You are using the latest version (v" + currentDisplay + ").",
+                            "No Update Available",
+                            MessageBoxIcon.Information
+                        );
+                    }
+                    return;
+                }
+
+                string releaseUrl = GitHubReleasesPageUrl;
+                Match urlMatch = Regex.Match(json, "\"html_url\"\\s*:\\s*\"(https://github\\.com/[^\"]+/releases/tag/[^\"]+)\"");
+                if (urlMatch.Success)
+                {
+                    releaseUrl = urlMatch.Groups[1].Value;
+                }
+
+                string latestDisplay = rawTag;
+
+                if (IsDisposed || !IsHandleCreated)
+                {
+                    return;
+                }
+
+                BeginInvoke(new Action(() =>
+                {
+                    AppendLog("[UPDATE] New release available: " + latestDisplay + " (current: v" + currentDisplay + ")");
+
+                    DialogResult choice = MessageBox.Show(
+                        this,
+                        "A new version of Haiwell Custom Library Manager is available!\n\n" +
+                        "Current version: v" + currentDisplay + "\n" +
+                        "Latest release: " + latestDisplay + "\n\n" +
+                        "Would you like to open the GitHub Releases page to download the update?",
+                        "Update Available",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Information
+                    );
+
+                    if (choice == DialogResult.Yes)
+                    {
+                        Process.Start(new ProcessStartInfo
+                        {
+                            FileName = releaseUrl,
+                            UseShellExecute = true
+                        });
+                    }
+                }));
+            }
+            catch (WebException webEx)
+            {
+                if (isManual)
+                {
+                    var httpResp = webEx.Response as HttpWebResponse;
+                    if (httpResp != null && httpResp.StatusCode == HttpStatusCode.NotFound)
+                    {
+                        ShowManualUpdateMessage(
+                            "No published releases were found on GitHub yet.\nCurrent version: v" + GetCurrentVersionDisplay(),
+                            "Check for Update",
+                            MessageBoxIcon.Information
+                        );
+                    }
+                    else
+                    {
+                        ShowManualUpdateMessage(
+                            "Unable to check for updates.\n\nDetails: " + webEx.Message,
+                            "Check for Update",
+                            MessageBoxIcon.Warning
+                        );
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                if (isManual)
+                {
+                    ShowManualUpdateMessage(
+                        "Unable to check for updates.\n\nDetails: " + ex.Message,
+                        "Check for Update",
+                        MessageBoxIcon.Warning
+                    );
+                }
+            }
+            finally
+            {
+                if (isManual && !IsDisposed && IsHandleCreated)
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        _menuCheckUpdate.Enabled = true;
+                    }));
+                }
+            }
+        }
+
+        private void ShowManualUpdateMessage(string message, string title, MessageBoxIcon icon)
+        {
+            if (IsDisposed || !IsHandleCreated)
+            {
+                return;
+            }
+
+            BeginInvoke(new Action(() =>
+            {
+                AppendLog("[UPDATE] " + message.Replace("\n", " "));
+                MessageBox.Show(this, message, title, MessageBoxButtons.OK, icon);
+            }));
+        }
+
+        private static string GetCurrentVersionDisplay()
+        {
+            Version currentRaw = Assembly.GetExecutingAssembly().GetName().Version;
+            Version currentVersion = NormalizeVersion(currentRaw);
+            return currentVersion.Major + "." + currentVersion.Minor + "." + currentVersion.Build;
+        }
+
+        private static Version ParseNormalizedVersion(string rawTag)
+        {
+            if (string.IsNullOrWhiteSpace(rawTag))
+            {
+                return null;
+            }
+
+            string cleaned = rawTag.Trim();
+            if (cleaned.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+            {
+                cleaned = cleaned.Substring(1);
+            }
+
+            int dashIndex = cleaned.IndexOf('-');
+            if (dashIndex >= 0)
+            {
+                cleaned = cleaned.Substring(0, dashIndex);
+            }
+
+            Version parsed;
+            if (!Version.TryParse(cleaned, out parsed))
+            {
+                return null;
+            }
+
+            return NormalizeVersion(parsed);
+        }
+
+        private static Version NormalizeVersion(Version version)
+        {
+            if (version == null)
+            {
+                return new Version(0, 0, 0, 0);
+            }
+
+            int build = version.Build;
+            if (build < 0)
+            {
+                build = 0;
+            }
+
+            int revision = version.Revision;
+            if (revision < 0)
+            {
+                revision = 0;
+            }
+
+            return new Version(version.Major, version.Minor, build, revision);
         }
     }
 }

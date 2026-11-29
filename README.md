@@ -1,6 +1,11 @@
+> [!TIP]
+> **Download Latest Version**
+>
+> Get the latest installer and portable release here: **[Download Latest Release](https://github.com/ismaillowkey/Haiwell-Custom-Library/releases/latest)**
+
 # Haiwell Custom Library Manager
 
-**Haiwell Custom Library Manager** (`v0.2.0`) is a Windows desktop utility (.NET Framework 4.7.2) designed to install, manage, and document custom Node.js libraries for **Haiwell Cloud SCADA / Haiwell HMI** (`HaiwellScada3`).
+**Haiwell Custom Library Manager** (`v0.3.1`) is a Windows desktop utility (.NET Framework 4.7.2) designed to install, manage, and document custom Node.js libraries for **Haiwell Cloud SCADA / Haiwell HMI** (`HaiwellScada3`).
 
 It automates copying custom JavaScript modules and their `node_modules` dependencies into the Haiwell webserver runtime, registers them in `variable.js` under the `Common` namespace, provides ready-to-copy **Task Script** examples, and bundles sample `.hwdev` HMI projects.
 
@@ -111,7 +116,7 @@ Run [`run_or_build.bat`](run_or_build.bat) from the repository root to access th
 
 1. **Run Application** — Compiles Release and launches `HaiwellCustomLibraryManager.exe`.
 2. **Build Portable Version** — Outputs a self-contained portable folder to `.\publish\publish_output`.
-3. **Create NSIS Installer** — Builds `.\publish\setupHaiwellCustomLibraryv0.2.0.exe` using `src\installer.nsi`.
+3. **Create NSIS Installer** — Builds `.\publish\setupHaiwellCustomLibraryv0.3.1.exe` using `src\installer.nsi`.
 4. **Exit**
 
 ---
