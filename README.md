@@ -5,15 +5,22 @@
 
 # Haiwell Custom Library Manager
 
-**Haiwell Custom Library Manager** (`v0.3.1`) is a Windows desktop utility (.NET Framework 4.7.2) designed to install, manage, and document custom Node.js libraries for **Haiwell Cloud SCADA / Haiwell HMI** (`HaiwellScada3`).
+**Haiwell Custom Library Manager** (`v0.3.1`) is a Windows desktop utility (.NET Framework 4.7.2) designed to install, manage, and document custom Node.js libraries for **Haiwell Cloud SCADA PC Runtime** (`HaiwellScada3`).
 
-It automates copying custom JavaScript modules and their `node_modules` dependencies into the Haiwell webserver runtime, registers them in `variable.js` under the `Common` namespace, provides ready-to-copy **Task Script** examples, and bundles sample `.hwdev` HMI projects.
+It automates copying custom JavaScript modules and their `node_modules` dependencies into the Haiwell PC webserver runtime, registers them in `variable.js` under the `Common` namespace, provides ready-to-copy **Task Script** examples, and bundles sample `.hwdev` projects.
+
+> [!CAUTION]
+> ## Haiwell Cloud SCADA PC Runtime (`HaiwellScada3`) Only
+>
+> **Not Supported on Physical HMI Hardware.**
+>
+> These custom libraries are built exclusively for **Haiwell Cloud SCADA PC Runtime / Windows IPC** (`HaiwellScada3`). Physical Haiwell HMI hardware units lock their internal OS/SSH and `webserver` directory, and downloading a `.hwdev` project from `Scada.Develop.exe` does not deploy `utils\`, `node_modules\`, or `variable.js` changes to the hardware unit.
 
 ---
 
-## Haiwell HMI & Node.js Support
+## Haiwell Cloud SCADA PC & Node.js Support
 
-Haiwell Cloud SCADA / Haiwell HMI software (`HaiwellScada3`, developed with `Scada.Develop.exe`) embeds a **Node.js / Electron** webserver runtime located inside its installation directory:
+Haiwell Cloud SCADA PC software (`HaiwellScada3`, developed with `Scada.Develop.exe`) embeds a **Node.js / Electron** webserver runtime located inside its installation directory:
 
 ```text
 <HaiwellScada3_Root>\
@@ -29,7 +36,7 @@ Haiwell Cloud SCADA / Haiwell HMI software (`HaiwellScada3`, developed with `Sca
 
 ### How Haiwell Task Scripts Use Node.js
 
-- **Task Scripts** inside Haiwell HMI execute JavaScript (ES5) within this Node.js webserver environment.
+- **Task Scripts** inside Haiwell Cloud SCADA PC execute JavaScript (ES5) within this Node.js webserver environment.
 - Shared helper modules are loaded in `Resources\app\webserver\bin\variable.js` and exposed globally to Task Scripts via the `Common` object (for example, `Common.apiClient`, `Common.MysqlClient`, `Common.PGSqlClient`).
 - Because Haiwell Task Scripts are designed for procedural, synchronous execution (reading and writing `$InternalVariable_1.*` or PLC tags directly), standard asynchronous Node.js callbacks or `Promise`/`.then()` chains can be inconvenient or unsupported in simple Task Script flows.
 - The libraries in this repository bridge that gap by exposing **synchronous-style APIs** (as well as optional async/callback modes) so Task Scripts can call external REST APIs, query SQL databases, or talk to LLMs and immediately assign the returned data to HMI/PLC variables.
